@@ -487,6 +487,30 @@ describe("add_monsters", () => {
     expect(rolls.map((x) => x.label)).toContain("Shadow 2 initiative");
   });
 
+  it("add_monsters with initiative none replies with no initiative for each monster and lists only HP rolls", async () => {
+    const r = await call("add_monsters", {
+      groups: [{ monster: SHADOW, count: 2 }],
+      initiative: "none",
+    });
+    expect(r.isError).toBeUndefined();
+    const added = r.structuredContent?.["instances"] as {
+      name: string;
+      initiative: number | null;
+    }[];
+    expect(added.map((i) => [i.name, i.initiative])).toEqual([
+      ["Shadow 1", null],
+      ["Shadow 2", null],
+    ]);
+    const rolls = r.structuredContent?.["rolls"] as { label?: string }[];
+    expect(rolls.map((x) => x.label)).toEqual(["Shadow 1 HP", "Shadow 2 HP"]);
+    expect(text(r)).not.toMatch(/initiative \(group\)|Shadow \d initiative/);
+    expect(
+      repoOf(ctx)
+        .listInstances()
+        .map((i) => i.initiative),
+    ).toEqual([null, null]);
+  });
+
   it("returns an error result for an unknown monster and stores nothing", async () => {
     const r = await call("add_monsters", {
       groups: [{ monster: "nope", count: 1 }],
@@ -825,15 +849,19 @@ describe("set_initiative", () => {
     seed(item("Shadow 1", 5));
     const id = repoOf(ctx).listInstances()[0]?.id ?? "";
 
-    const r = await call("set_initiative", { target: id, initiative: 17 });
+    const r = await call("set_initiative", { targets: [id], initiative: 17 });
     expect(r.isError).toBeUndefined();
     expect(text(r)).toContain("Shadow 1: initiative 5 -> 17");
-    expect(r.structuredContent?.["instance"]).toMatchObject({
+    const [view] = r.structuredContent?.["instances"] as Record<
+      string,
+      unknown
+    >[];
+    expect(view).toMatchObject({
       id,
       name: "Shadow 1",
       initiative: 17,
+      before: 5,
     });
-    expect(r.structuredContent?.["before"]).toBe(5);
     expect(initiatives()).toEqual([17]);
   });
 
@@ -842,7 +870,7 @@ describe("set_initiative", () => {
     expect(await listedOrder()).toEqual(["Shadow 1", "Shadow 2"]);
 
     const r = await call("set_initiative", {
-      target: "Shadow 2",
+      targets: ["Shadow 2"],
       initiative: 20,
     });
     expect(r.isError).toBeUndefined();
@@ -855,26 +883,109 @@ describe("set_initiative", () => {
     seed(item("Shadow 1", null));
 
     const r = await call("set_initiative", {
-      target: "Shadow 1",
+      targets: ["Shadow 1"],
       initiative: 0,
     });
     expect(r.isError).toBeUndefined();
     expect(text(r)).toContain("Shadow 1: initiative unset -> 0");
-    expect(r.structuredContent?.["before"]).toBeNull();
-    expect(r.structuredContent?.["instance"]).toMatchObject({ initiative: 0 });
+    const [view] = r.structuredContent?.["instances"] as Record<
+      string,
+      unknown
+    >[];
+    expect(view).toMatchObject({ initiative: 0, before: null });
     expect(initiatives()).toEqual([0]);
   });
 
-  it("set_initiative on an unknown target fails and changes nothing", async () => {
+  it("set_initiative with several targets sets each to the value in one call and replies one line each", async () => {
+    seed(item("Shadow 1", 5), item("Shadow 2", null), item("Shadow 3", 9));
+    const id = repoOf(ctx).listInstances()[0]?.id ?? "";
+
+    const r = await call("set_initiative", {
+      targets: [id, "Shadow 2"],
+      initiative: 14,
+    });
+    expect(r.isError).toBeUndefined();
+    expect(text(r).split("\n")).toEqual([
+      "Shadow 1: initiative 5 -> 14",
+      "Shadow 2: initiative unset -> 14",
+    ]);
+    expect(r.structuredContent?.["instances"]).toEqual([
+      expect.objectContaining({
+        name: "Shadow 1",
+        initiative: 14,
+        before: 5,
+      }),
+      expect.objectContaining({
+        name: "Shadow 2",
+        initiative: 14,
+        before: null,
+      }),
+    ]);
+    expect(initiatives()).toEqual([14, 14, 9]);
+  });
+
+  it("set_initiative with initiative null clears every named monster and replies unset", async () => {
+    seed(item("Shadow 1", 5), item("Shadow 2", 12), item("Shadow 3", 9));
+
+    const r = await call("set_initiative", {
+      targets: ["Shadow 1", "Shadow 2"],
+      initiative: null,
+    });
+    expect(r.isError).toBeUndefined();
+    expect(text(r).split("\n")).toEqual([
+      "Shadow 1: initiative 5 -> unset",
+      "Shadow 2: initiative 12 -> unset",
+    ]);
+    expect(r.structuredContent?.["instances"]).toEqual([
+      expect.objectContaining({
+        name: "Shadow 1",
+        initiative: null,
+        before: 5,
+      }),
+      expect.objectContaining({
+        name: "Shadow 2",
+        initiative: null,
+        before: 12,
+      }),
+    ]);
+    expect(initiatives()).toEqual([null, null, 9]);
+  });
+
+  it("set_initiative with one unknown target among several fails and changes no monster", async () => {
     seed(item("Shadow 1", 5), item("Shadow 2", 3));
 
     const r = await call("set_initiative", {
-      target: "Nobody",
+      targets: ["Shadow 1", "Nobody", "Shadow 2"],
       initiative: 12,
     });
     expect(r.isError).toBe(true);
     expect(text(r)).toContain("Nobody");
+    expect(text(r)).toContain("Nothing was changed.");
     expect(initiatives()).toEqual([5, 3]);
+  });
+
+  it("roll_initiative after a set_initiative clear rolls the cleared monsters", async () => {
+    seed(item("Shadow 1", 5), item("Shadow 2", 12));
+    const cleared = await call("set_initiative", {
+      targets: ["Shadow 1", "Shadow 2"],
+      initiative: null,
+    });
+    expect(cleared.isError).toBeUndefined();
+    expect(initiatives()).toEqual([null, null]);
+    ctx.rng = cycleRng(9);
+
+    const r = await call("roll_initiative", {
+      targets: ["Shadow 1", "Shadow 2"],
+      mode: "each",
+    });
+    expect(r.isError).toBeUndefined();
+    expect(text(r)).toContain(
+      "Shadow 1: initiative unset -> 12 (d20 10, modifier +2)",
+    );
+    expect(text(r)).toContain(
+      "Shadow 2: initiative unset -> 12 (d20 10, modifier +2)",
+    );
+    expect(initiatives()).toEqual([12, 12]);
   });
 });
 

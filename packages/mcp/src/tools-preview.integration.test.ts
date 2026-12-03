@@ -321,4 +321,16 @@ describe("preview_monsters", () => {
     expect(r.isError).toBeUndefined();
     expect(text(r)).toContain("| - (joins Shadow 1) |");
   });
+
+  it("preview_monsters with initiative none shows no initiative modifier for a new group", async () => {
+    const r = await call("preview_monsters", {
+      groups: [{ monster: SHADOW, count: 2 }],
+      initiative: "none",
+    });
+    expect(r.isError).toBeUndefined();
+    const reply = text(r);
+    expect(reply).toContain("| Shadow 1 | 12 | 27 (5d8 + 5) | - | 1 x 1 |");
+    expect(reply).toContain("| Shadow 2 | 12 | 27 (5d8 + 5) | - | 1 x 1 |");
+    expect(reply).not.toContain("+2");
+  });
 });
