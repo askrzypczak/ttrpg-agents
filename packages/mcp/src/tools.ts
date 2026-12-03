@@ -408,10 +408,10 @@ const addMonstersInput = {
     }),
   ),
   initiative: z
-    .enum(["group", "each"])
+    .enum(["group", "each", "none"])
     .optional()
     .describe(
-      "One roll per group (default) or per monster; a group with join rolls none",
+      "group: one roll per group (default); each: one roll per monster; none: no roll, and new monsters start with no initiative. A group with join rolls none and takes its member's initiative in every mode",
     ),
 };
 
@@ -421,7 +421,7 @@ const addMonstersTool = defineTool({
   annotations: { destructiveHint: false },
   startsEncounter: true,
   description:
-    "Add groups of monsters to the encounter in one call. Rolls HP (or uses average) and initiative, and numbers names automatically. A group's optional room places its monsters on free cells of that saved room of the map in use (needs the bridge running). A group's optional join names a monster already in the encounter (id or exact name): its monsters join that monster's initiative group and take its current initiative, without a roll.",
+    "Add groups of monsters to the encounter in one call. Rolls HP (or uses average) and initiative (initiative none: no roll, new monsters start with no initiative and stay out of the Initiative Tracker), and numbers names automatically. A group's optional room places its monsters on free cells of that saved room of the map in use (needs the bridge running). A group's optional join names a monster already in the encounter (id or exact name): its monsters join that monster's initiative group and take its current initiative, without a roll.",
   inputSchema: addMonstersInput,
   async run(ctx, { groups, initiative }, origin) {
     const result = await addMonstersInRooms(
@@ -482,7 +482,7 @@ const previewMonstersTool = defineTool({
   takesEncounter: true,
   annotations: { readOnlyHint: true },
   description:
-    "Preview an add_monsters call without adding anything: same groups and initiative, same checks. Returns each would-be monster's name, AC, average HP with its dice, initiative modifier (or, for a group with join, that monster's initiative) and footprint; with a room, the cells they would take or which would not fit (needs the bridge running). Nothing is stored or rolled.",
+    "Preview an add_monsters call without adding anything: same groups and initiative, same checks. Returns each would-be monster's name, AC, average HP with its dice, initiative modifier (- with initiative none; for a group with join, that monster's initiative) and footprint; with a room, the cells they would take or which would not fit (needs the bridge running). Nothing is stored or rolled.",
   inputSchema: addMonstersInput,
   async run(ctx, { groups, initiative }) {
     const preview = await previewMonstersInRooms(
@@ -504,9 +504,11 @@ const previewMonstersTool = defineTool({
           i.name,
           i.ac,
           `${String(i.averageHp)} (${i.hpDice})`,
-          i.joins === null
-            ? signed(i.initiativeModifier)
-            : `${String(i.joins.initiative ?? "-")} (joins ${i.joins.name})`,
+          i.joins !== null
+            ? `${String(i.joins.initiative ?? "-")} (joins ${i.joins.name})`
+            : initiative === "none"
+              ? "-"
+              : signed(i.initiativeModifier),
           `${String(i.footprint)} x ${String(i.footprint)}`,
         ]),
       ),
@@ -902,18 +904,37 @@ const setInitiativeTool = defineTool({
   takesEncounter: true,
   annotations: { destructiveHint: true },
   description:
-    "Set a monster's initiative to an exact value. Target is an instance id or exact name.",
-  inputSchema: { target: z.string(), initiative: z.number().int() },
-  run(ctx, { target, initiative }, origin) {
-    const [instance] = resolveTargets(ctx.repo.listInstances(), [target]);
-    // Defensive: resolveTargets throws for an unknown target.
-    if (!instance) return fail(`Unknown target "${target}"`);
-    const before = instance.initiative;
-    const updated = ctx.repo.setInitiative(instance.id, initiative, origin());
-    return ok(
-      `${updated.displayName}: initiative ${String(before ?? "unset")} -> ${String(updated.initiative)}`,
-      { instance: instanceView(updated), before },
-    );
+    "Set the initiative of one or more monsters to one exact value. Targets are instance ids or exact names. initiative null clears it: the monsters have no initiative and their tokens leave the Initiative Tracker until roll_initiative or set_initiative gives them one. All targets must resolve, otherwise nothing changes.",
+  inputSchema: {
+    targets: z.array(z.string()).min(1),
+    initiative: z.number().int().nullable(),
+  },
+  run(ctx, { targets, initiative }, origin) {
+    let resolved: MonsterInstance[];
+    try {
+      resolved = resolveTargets(ctx.repo.listInstances(), targets);
+    } catch (e) {
+      if (e instanceof TargetError) {
+        return fail(`${e.message}. Nothing was changed.`);
+      }
+      throw e;
+    }
+    const changed = resolved.map((instance) => ({
+      before: instance.initiative,
+      updated: ctx.repo.setInitiative(instance.id, initiative, origin()),
+    }));
+    const text = changed
+      .map(
+        ({ before, updated }) =>
+          `${updated.displayName}: initiative ${String(before ?? "unset")} -> ${String(updated.initiative ?? "unset")}`,
+      )
+      .join("\n");
+    return ok(text, {
+      instances: changed.map(({ before, updated }) => ({
+        ...instanceView(updated),
+        before,
+      })),
+    });
   },
 });
 
