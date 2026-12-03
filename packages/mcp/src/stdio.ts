@@ -16,10 +16,15 @@ import {
   createNodeImageSource,
   createSharpTokeniser,
 } from "@ttrpg-agents/imaging";
-import { loadSrdMonsters, loadTooManyTokensIndex } from "@ttrpg-agents/srd";
+import {
+  loadSrdDifficultyTables,
+  loadSrdMonsters,
+  loadTooManyTokensIndex,
+} from "@ttrpg-agents/srd";
 import {
   SqliteCreatureRepository,
   SqliteEncounterDirectory,
+  SqlitePartyStore,
   SqliteTokenArtRepository,
   SqliteTokenImageRepository,
   createDatabaseProbe,
@@ -59,6 +64,8 @@ async function main(): Promise<void> {
     now: () => new Date(),
     newGroupId: randomUUID,
     newCommandId: randomUUID,
+    difficultyTables: loadSrdDifficultyTables(),
+    party: new SqlitePartyStore(db),
     setup: {
       settings: {
         profile: describeProfile(loaded.profile),

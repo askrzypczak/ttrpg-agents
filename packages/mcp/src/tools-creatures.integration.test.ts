@@ -5,11 +5,12 @@ import {
 } from "@ttrpg-agents/engine";
 import {
   makeTestImageSource,
+  makeTestPartyStore,
   makeTestSetupPorts,
   makeTestTokeniser,
   makeTestTooManyTokensIndex,
 } from "@ttrpg-agents/engine/testing";
-import { loadSrdMonsters } from "@ttrpg-agents/srd";
+import { loadSrdDifficultyTables, loadSrdMonsters } from "@ttrpg-agents/srd";
 import {
   SqliteCreatureRepository,
   SqliteEncounterDirectory,
@@ -50,6 +51,8 @@ beforeEach(() => {
     newGroupId: () => `group-${String(tick)}`,
     browser: { showPage: () => Promise.reject(new Error("not stubbed")) },
     setup: makeTestSetupPorts(),
+    difficultyTables: loadSrdDifficultyTables(),
+    party: makeTestPartyStore(),
     tokeniser: makeTestTokeniser(),
     imageSource: makeTestImageSource(),
     tooManyTokens: makeTestTooManyTokensIndex(),

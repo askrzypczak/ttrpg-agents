@@ -14,7 +14,7 @@ import {
   type TableToken,
   staticMonsterIndex,
 } from "@ttrpg-agents/engine";
-import { loadSrdMonsters } from "@ttrpg-agents/srd";
+import { loadSrdDifficultyTables, loadSrdMonsters } from "@ttrpg-agents/srd";
 import {
   SqliteEncounterDirectory,
   SqliteTokenArtRepository,
@@ -26,6 +26,7 @@ import type { ToolContext } from "./context.js";
 import { tools, type ToolResult } from "./tools.js";
 import {
   makeTestCreatureRepository,
+  makeTestPartyStore,
   makeTestImageSource,
   makeTestSetupPorts,
   makeTestTokeniser,
@@ -98,6 +99,8 @@ function contextWith(
     newGroupId: () => "group",
     browser: { showPage: () => Promise.reject(new Error("not stubbed")) },
     setup: makeTestSetupPorts(),
+    difficultyTables: loadSrdDifficultyTables(),
+    party: makeTestPartyStore(),
     tokeniser: makeTestTokeniser(),
     imageSource: makeTestImageSource(),
     tooManyTokens: makeTestTooManyTokensIndex(),

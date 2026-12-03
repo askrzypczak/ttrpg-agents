@@ -1,11 +1,13 @@
 import type {
   BrowserPort,
   CreatureRepository,
+  DifficultyTables,
   EncounterDirectory,
   EncounterRepository,
   ImageSource,
   MapRepository,
   MonsterIndex,
+  PartyStore,
   Rng,
   SetupPorts,
   TablePort,
@@ -33,6 +35,10 @@ export interface ToolContext {
   newCommandId: () => string;
   /** Settings facts and the database and bridge probes, for the setup report. */
   setup: SetupPorts;
+  /** The SRD XP-by-CR and budget tables, loaded once at startup; assess_difficulty reads them. */
+  difficultyTables: DifficultyTables;
+  /** The stored party: set_party writes it, assess_difficulty reads it. */
+  party: PartyStore;
   /** Renders token images (in production sharp, via the imaging adapter). */
   tokeniser: Tokeniser;
   /** Loads source images from absolute paths and https URLs. */

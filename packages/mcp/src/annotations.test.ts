@@ -42,6 +42,8 @@ const expected: Record<string, ToolAnnotations | undefined> = {
   edit_creature: { destructiveHint: true },
   remove_creature: { destructiveHint: true },
   list_creatures: { readOnlyHint: true },
+  assess_difficulty: { readOnlyHint: true },
+  set_party: { destructiveHint: true },
   preview_token: { readOnlyHint: true },
   set_token_art: { destructiveHint: true },
   show_token_variants: { readOnlyHint: true },

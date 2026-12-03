@@ -13,7 +13,7 @@ import {
   type ChangeOrigin,
   resolveEncounter,
 } from "@ttrpg-agents/engine";
-import { loadSrdMonsters } from "@ttrpg-agents/srd";
+import { loadSrdDifficultyTables, loadSrdMonsters } from "@ttrpg-agents/srd";
 import {
   SqliteEncounterDirectory,
   SqliteTokenArtRepository,
@@ -27,6 +27,7 @@ import { formatSetupStatus } from "./setup-status.js";
 import { tools, type ToolResult } from "./tools.js";
 import {
   makeTestCreatureRepository,
+  makeTestPartyStore,
   makeTestImageSource,
   makeTestSetupPorts,
   makeTestTokeniser,
@@ -75,6 +76,8 @@ beforeEach(() => {
     newGroupId: () => `group-${++groupN}`,
     browser: { showPage: () => Promise.reject(new Error("not stubbed")) },
     setup: makeTestSetupPorts(),
+    difficultyTables: loadSrdDifficultyTables(),
+    party: makeTestPartyStore(),
     tokeniser: makeTestTokeniser(),
     imageSource: makeTestImageSource(),
     tooManyTokens: makeTestTooManyTokensIndex(),
@@ -202,10 +205,11 @@ function repoOf(context: ToolContext): EncounterRepository {
 }
 
 describe("tool registry", () => {
-  it("exposes the forty-three tools", () => {
+  it("exposes the forty-five tools", () => {
     expect(tools.map((t) => t.name).sort()).toEqual([
       "add_monsters",
       "apply_damage",
+      "assess_difficulty",
       "change_monster_type",
       "clear_encounter",
       "create_creature",
@@ -237,6 +241,7 @@ describe("tool registry", () => {
       "set_hp",
       "set_initiative",
       "set_max_hp",
+      "set_party",
       "set_rooms",
       "set_stats_visibility",
       "set_token_art",
@@ -1732,6 +1737,8 @@ describe("the encounter a tool call acts on", () => {
       newGroupId: () => `group-${String(++groups)}`,
       browser: { showPage: () => Promise.reject(new Error("not stubbed")) },
       setup: makeTestSetupPorts(),
+      difficultyTables: loadSrdDifficultyTables(),
+      party: makeTestPartyStore(),
       tokeniser: makeTestTokeniser(),
       imageSource: makeTestImageSource(),
       tooManyTokens: makeTestTooManyTokensIndex(),
@@ -2127,6 +2134,7 @@ describe("the encounter a tool call acts on", () => {
       "remove_rooms",
       "get_map_image",
       "rename_encounter",
+      "assess_difficulty",
     ];
     const required = ["use_encounter"];
     const none = [
@@ -2141,6 +2149,7 @@ describe("the encounter a tool call acts on", () => {
       "edit_creature",
       "remove_creature",
       "list_creatures",
+      "set_party",
       "preview_token",
       "set_token_art",
       "show_token_variants",

@@ -68,6 +68,8 @@ const expectedAnnotations: Record<string, ToolAnnotations | undefined> = {
   edit_creature: { destructiveHint: true },
   remove_creature: { destructiveHint: true },
   list_creatures: { readOnlyHint: true },
+  assess_difficulty: { readOnlyHint: true },
+  set_party: { destructiveHint: true },
   preview_token: { readOnlyHint: true },
   set_token_art: { destructiveHint: true },
   show_token_variants: { readOnlyHint: true },
@@ -133,13 +135,14 @@ async function connect(seed?: (dbPath: string) => void): Promise<Client> {
 }
 
 describe("stdio server", () => {
-  it("lists all forty-three tools and serves a call", async () => {
+  it("lists all forty-five tools and serves a call", async () => {
     const client = await connect();
 
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       "add_monsters",
       "apply_damage",
+      "assess_difficulty",
       "change_monster_type",
       "clear_encounter",
       "create_creature",
@@ -171,6 +174,7 @@ describe("stdio server", () => {
       "set_hp",
       "set_initiative",
       "set_max_hp",
+      "set_party",
       "set_rooms",
       "set_stats_visibility",
       "set_token_art",
@@ -192,11 +196,11 @@ describe("stdio server", () => {
     expect(JSON.stringify(listed.content)).toContain("Shadow 2");
   }, 30_000);
 
-  it("stdio server (spawned via `bin/stdio.mjs`) lists forty-three tools including `table_status` and `setup_status`, its annotations entry is `{ readOnlyHint: true }`, and a call without a running bridge returns an `isError` result", async () => {
+  it("stdio server (spawned via `bin/stdio.mjs`) lists forty-five tools including `table_status` and `setup_status`, its annotations entry is `{ readOnlyHint: true }`, and a call without a running bridge returns an `isError` result", async () => {
     const client = await connect();
 
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(43);
+    expect(tools).toHaveLength(45);
     expect(tools.map((t) => t.name)).toContain("setup_status");
     const tableStatus = tools.find((t) => t.name === "table_status");
     expect(tableStatus?.annotations).toEqual({ readOnlyHint: true });
