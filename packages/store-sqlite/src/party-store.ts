@@ -3,7 +3,7 @@ import type { Party, PartyStore } from "@ttrpg-agents/engine";
 
 type PartyRow = { size: number; level: number } | undefined;
 
-/** The party's size and level in the `party` table (migration 21) of the shared database: one row or none. */
+/** The party's size and level in the `party` table (migration 22) of the shared database: one row or none. */
 export class SqlitePartyStore implements PartyStore {
   private readonly db: DatabaseSync;
 

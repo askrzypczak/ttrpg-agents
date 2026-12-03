@@ -11,5 +11,5 @@ Issue: [#411](https://github.com/askrzypczak/ttrpg-agents/issues/411).
   - A free-form judgement: a reader cannot tell the engine's verdict from the model's opinion, and invented numbers (damage per round, chance of winning) would pass as fact.
   - No judgement: drops the action-economy half of 357.6.
   - Quoting the lines in the skill text: breaks whenever #410's wording changes.
-- Where: `## Difficulty` in `.claude/skills/dm-prep/SKILL.md`, `## How hard is this? And the party` in `.claude/skills/dm-encounter/SKILL.md`, rows 9 to 14 of `.claude/skills/dm-prep/EVALS.md`.
+- Where: `## Difficulty` in `.claude/skills/dm-prep/SKILL.md`, `## How hard is this? And the party` in `.claude/skills/dm-encounter/SKILL.md`, rows 13 to 18 of `.claude/skills/dm-prep/EVALS.md`.
 - Status: active

@@ -10,6 +10,8 @@ import {
 import { loadSrdDifficultyTables, loadSrdMonsters } from "@ttrpg-agents/srd";
 import {
   SqliteEncounterDirectory,
+  SqliteTokenArtRepository,
+  SqliteTokenImageRepository,
   openDatabase,
 } from "@ttrpg-agents/store-sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -18,7 +20,10 @@ import { tools, type ToolResult } from "./tools.js";
 import {
   makeTestCreatureRepository,
   makeTestPartyStore,
+  makeTestImageSource,
   makeTestSetupPorts,
+  makeTestTokeniser,
+  makeTestTooManyTokensIndex,
 } from "@ttrpg-agents/engine/testing";
 
 const origin: ChangeOrigin = { source: "table", commandId: "seed" };
@@ -28,6 +33,7 @@ const SHADOW = "srd-2024_shadow";
 let ctx: ToolContext;
 
 beforeEach(() => {
+  const db = openDatabase(":memory:");
   ctx = {
     table: {
       sceneStatus: () => Promise.reject(new Error("not stubbed")),
@@ -35,7 +41,7 @@ beforeEach(() => {
       sceneTokens: () => Promise.reject(new Error("not stubbed")),
       mapImage: () => Promise.reject(new Error("not stubbed")),
     },
-    encounters: new SqliteEncounterDirectory(openDatabase(":memory:")),
+    encounters: new SqliteEncounterDirectory(db),
     monsters: staticMonsterIndex(loadSrdMonsters()),
     creatures: makeTestCreatureRepository(),
     rng: { nextInt: () => 0 },
@@ -45,6 +51,11 @@ beforeEach(() => {
     setup: makeTestSetupPorts(),
     difficultyTables: loadSrdDifficultyTables(),
     party: makeTestPartyStore(),
+    tokeniser: makeTestTokeniser(),
+    imageSource: makeTestImageSource(),
+    tooManyTokens: makeTestTooManyTokensIndex(),
+    art: new SqliteTokenArtRepository(db),
+    images: new SqliteTokenImageRepository(db),
     newCommandId: () => "command",
   };
   // A scene bound to the encounter is open, so replies name no encounter.

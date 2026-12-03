@@ -32,7 +32,7 @@ Decisions for [#396](https://github.com/askrzypczak/ttrpg-agents/issues/396) tha
 - Options:
   - Chosen: `{ size, level }`, budgets = per-character value times size. Mixed levels wait until the DM asks.
   - A list of levels: a per-character structure, the first step toward the party model 357.4 excludes.
-- Where: `PartyStore`, `setParty`, `resolveParty` (#408); the `party` table (migration 21).
+- Where: `PartyStore`, `setParty`, `resolveParty` (#408); the `party` table (migration 22).
 - Revisit if: a DM with a mixed-level party asks for it.
 - Status: active
 

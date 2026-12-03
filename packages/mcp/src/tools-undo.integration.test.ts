@@ -15,6 +15,8 @@ import {
 import { loadSrdDifficultyTables, loadSrdMonsters } from "@ttrpg-agents/srd";
 import {
   SqliteEncounterDirectory,
+  SqliteTokenArtRepository,
+  SqliteTokenImageRepository,
   openDatabase,
 } from "@ttrpg-agents/store-sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -23,7 +25,10 @@ import { tools, type ToolResult } from "./tools.js";
 import {
   makeTestCreatureRepository,
   makeTestPartyStore,
+  makeTestImageSource,
   makeTestSetupPorts,
+  makeTestTokeniser,
+  makeTestTooManyTokensIndex,
 } from "@ttrpg-agents/engine/testing";
 
 // SRD 5.2: Wolf AC 12, HP 11; Dire Wolf large, AC 14, HP 22.
@@ -136,7 +141,8 @@ beforeEach(() => {
   let tick = 1000;
   writes = [];
   issuedCommandIds = [];
-  const directory = new SqliteEncounterDirectory(openDatabase(":memory:"), {
+  const db = openDatabase(":memory:");
+  const directory = new SqliteEncounterDirectory(db, {
     now: () => tick++,
   });
   // A scene bound to the encounter is open, so replies name no encounter.
@@ -163,6 +169,11 @@ beforeEach(() => {
     setup: makeTestSetupPorts(),
     difficultyTables: loadSrdDifficultyTables(),
     party: makeTestPartyStore(),
+    tokeniser: makeTestTokeniser(),
+    imageSource: makeTestImageSource(),
+    tooManyTokens: makeTestTooManyTokensIndex(),
+    art: new SqliteTokenArtRepository(db),
+    images: new SqliteTokenImageRepository(db),
     newCommandId: () => {
       const id = `command-${String(issuedCommandIds.length + 1)}`;
       issuedCommandIds.push(id);

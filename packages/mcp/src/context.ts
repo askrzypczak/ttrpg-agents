@@ -4,12 +4,17 @@ import type {
   DifficultyTables,
   EncounterDirectory,
   EncounterRepository,
+  ImageSource,
   MapRepository,
   MonsterIndex,
   PartyStore,
   Rng,
   SetupPorts,
   TablePort,
+  TokenArtRepository,
+  TokenImageRepository,
+  Tokeniser,
+  TooManyTokensIndex,
 } from "@ttrpg-agents/engine";
 
 /** Everything a tool handler needs; injected so tests stay deterministic. */
@@ -34,6 +39,16 @@ export interface ToolContext {
   difficultyTables: DifficultyTables;
   /** The stored party: set_party writes it, assess_difficulty reads it. */
   party: PartyStore;
+  /** Renders token images (in production sharp, via the imaging adapter). */
+  tokeniser: Tokeniser;
+  /** Loads source images from absolute paths and https URLs. */
+  imageSource: ImageSource;
+  /** Token art per monster type with its source: set_token_art writes it. */
+  art: TokenArtRepository;
+  /** Token image bytes by SHA-256: set_token_art stores its token here. */
+  images: TokenImageRepository;
+  /** The committed TooManyTokens index: the default art of a monster type with none. */
+  tooManyTokens: TooManyTokensIndex;
 }
 
 /** What a tool's run receives: the context plus the encounter of this call. */

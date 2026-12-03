@@ -4,13 +4,18 @@ import {
   type Monster,
 } from "@ttrpg-agents/engine";
 import {
+  makeTestImageSource,
   makeTestPartyStore,
   makeTestSetupPorts,
+  makeTestTokeniser,
+  makeTestTooManyTokensIndex,
 } from "@ttrpg-agents/engine/testing";
 import { loadSrdDifficultyTables, loadSrdMonsters } from "@ttrpg-agents/srd";
 import {
   SqliteCreatureRepository,
   SqliteEncounterDirectory,
+  SqliteTokenArtRepository,
+  SqliteTokenImageRepository,
   openDatabase,
 } from "@ttrpg-agents/store-sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -48,6 +53,11 @@ beforeEach(() => {
     setup: makeTestSetupPorts(),
     difficultyTables: loadSrdDifficultyTables(),
     party: makeTestPartyStore(),
+    tokeniser: makeTestTokeniser(),
+    imageSource: makeTestImageSource(),
+    tooManyTokens: makeTestTooManyTokensIndex(),
+    art: new SqliteTokenArtRepository(db),
+    images: new SqliteTokenImageRepository(db),
     newCommandId: () => `command-${String(++commands)}`,
   };
 });

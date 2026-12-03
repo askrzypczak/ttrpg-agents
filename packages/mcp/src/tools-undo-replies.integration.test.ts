@@ -11,6 +11,8 @@ import {
 import { loadSrdDifficultyTables, loadSrdMonsters } from "@ttrpg-agents/srd";
 import {
   SqliteEncounterDirectory,
+  SqliteTokenArtRepository,
+  SqliteTokenImageRepository,
   openDatabase,
 } from "@ttrpg-agents/store-sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -19,7 +21,10 @@ import { tools, type ToolResult } from "./tools.js";
 import {
   makeTestCreatureRepository,
   makeTestPartyStore,
+  makeTestImageSource,
   makeTestSetupPorts,
+  makeTestTokeniser,
+  makeTestTooManyTokensIndex,
 } from "@ttrpg-agents/engine/testing";
 
 const table: ChangeOrigin = { source: "table", commandId: "table" };
@@ -58,7 +63,8 @@ beforeEach(() => {
   let tick = 1000;
   let commands = 0;
   let groups = 0;
-  const encounters = new SqliteEncounterDirectory(openDatabase(":memory:"), {
+  const db = openDatabase(":memory:");
+  const encounters = new SqliteEncounterDirectory(db, {
     now: () => tick++,
   });
   // A scene bound to the encounter is open, so replies name no encounter.
@@ -89,6 +95,11 @@ beforeEach(() => {
     setup: makeTestSetupPorts(),
     difficultyTables: loadSrdDifficultyTables(),
     party: makeTestPartyStore(),
+    tokeniser: makeTestTokeniser(),
+    imageSource: makeTestImageSource(),
+    tooManyTokens: makeTestTooManyTokensIndex(),
+    art: new SqliteTokenArtRepository(db),
+    images: new SqliteTokenImageRepository(db),
     newCommandId: () => `command-${String(++commands)}`,
   };
 });

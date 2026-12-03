@@ -31,6 +31,6 @@ Issue: [#408](https://github.com/askrzypczak/ttrpg-agents/issues/408).
 - Options:
   - Chosen: `id INTEGER PRIMARY KEY CHECK (id = 1)`, `size` and `level` `INTEGER NOT NULL`, nothing more. `SqlitePartyStore` does not validate.
   - Backstop range CHECKs: no consumer, plus a store test to pin them.
-- Where: `packages/store-sqlite/src/migrations.ts` (migration 21), `packages/store-sqlite/src/party-store.ts` (`SqlitePartyStore`).
+- Where: `packages/store-sqlite/src/migrations.ts` (migration 22), `packages/store-sqlite/src/party-store.ts` (`SqlitePartyStore`).
 - Revisit if: a second writer (another adapter or a script) writes the table.
 - Status: active
