@@ -217,7 +217,7 @@ describe("addMonsters", () => {
         { monster: GOBLIN, count: 1, hp: "average" },
       ],
       origin,
-      { initiative: "none" as never },
+      { initiative: "none" },
     );
     expect(instances.map((i) => [i.name, i.initiative])).toEqual([
       ["Shadow 1", null],
@@ -245,7 +245,7 @@ describe("addMonsters", () => {
       deps(),
       [{ monster: GOBLIN, count: 2, hp: "average" }],
       origin,
-      { initiative: "none" as never },
+      { initiative: "none" },
     );
     expect(calls).toBe(drawsBefore);
     expect(averageOnly.rolls).toEqual([]);

@@ -221,7 +221,7 @@ describe("addMonsters with join", () => {
         { monster: WOLF, count: 2, join: "Wolf 1" },
         { monster: GOBLIN, count: 1 },
       ],
-      { initiative: "none" as never },
+      { initiative: "none" },
     );
     expect(initiativeRolls(rolls)).toEqual([]);
     expect(instances.map((i) => [i.name, i.groupId, i.initiative])).toEqual([
