@@ -328,6 +328,65 @@ describe("planSync after a snapshot with the initiative cleared", () => {
   });
 });
 
+describe("planSync with an mcp initiative clear", () => {
+  const cleared = (): FieldContext => ({ moved: new Set(["initiative"]) });
+
+  it.each([false, true])(
+    "an mcp clear removes the token from the tracker with no override note (snapshot %s)",
+    (snapshot) => {
+      const token = createdToken(inst());
+
+      const p = plan(
+        [inst({ initiative: null })],
+        [token],
+        cleared(),
+        snapshot,
+      );
+
+      expect(p.edits).toEqual([]);
+      expect(p.overrides).toEqual([]);
+      expect(trackerUpdates(p)).toEqual([
+        { id: token.id, key: INITIATIVE_METADATA_KEY, value: undefined },
+      ]);
+    },
+  );
+
+  it.each([false, true])(
+    "an mcp clear leaves a count typed at the table that is in flight or settled (snapshot %s)",
+    (snapshot) => {
+      const token = withTracker(inst(), { count: "14", active: false });
+
+      for (const known of [
+        { inflight: { initiative: 14 } },
+        { settled: { initiative: 14 } },
+      ]) {
+        const p = plan(
+          [inst({ initiative: null })],
+          [token],
+          { ...cleared(), ...known },
+          snapshot,
+        );
+        expect(trackerUpdates(p)).toEqual([]);
+        expect(p.edits).toEqual([]);
+      }
+    },
+  );
+
+  it("after a snapshot, a cleared initiative leaves a count typed at the table that is in flight", () => {
+    const token = withTracker(inst(), { count: "14", active: false });
+
+    const p = plan(
+      [inst({ initiative: null })],
+      [token],
+      { inflight: { initiative: 14 } },
+      true,
+    );
+
+    expect(trackerUpdates(p)).toEqual([]);
+    expect(p.edits).toEqual([]);
+  });
+});
+
 describe("planSync with an mcp change during an adoption", () => {
   it("an mcp initiative change during an adoption pushes the store's count and plans no edit", () => {
     const token = withTracker(inst({ initiative: null }), {
