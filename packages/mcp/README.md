@@ -27,7 +27,7 @@ table commands into these tool calls (see its `EVALS.md` for the prompt evals).
 | `search_monsters`      | Name search (top 10) with keys; old SRD 5.1 names match too, shown as renamed (alias) hits                                                                   |
 | `get_statblock`        | Markdown statblock by key                                                                                                                                    |
 | `open_statblock`       | Open a monster's D&D Beyond 2024 page (by key) in the default browser; replies with the link; needs a login that owns the 2024 Monster Manual                |
-| `add_monsters`         | Add groups (`monster`, `count`, `hp`) in one call; rolls HP/init; `join` (id or exact name) adds to that monster's group and initiative                      |
+| `add_monsters`         | Add groups (`monster`, `count`, `hp`) in one call; rolls HP/init (`initiative` `none`: no init); `join` (id or exact name) joins that monster's group/init   |
 | `preview_monsters`     | Dry run of `add_monsters` (same arguments and checks): names, AC, average HP and dice, init modifier, footprint, room cells; adds nothing                    |
 | `move_monsters`        | Move monsters (ids or exact names, all-or-nothing) into a saved room, keeping their state; one already in that room avoids its own cells                     |
 | `list_encounter`       | Encounter in initiative order with AC and HP, and the removed monsters that can be restored                                                                  |
@@ -41,7 +41,7 @@ table commands into these tool calls (see its `EVALS.md` for the prompt evals).
 | `restore_monsters`     | Bring back removed monsters by instance id or exact name, all-or-nothing, with HP and initiative; a taken name gets a new number                             |
 | `rename_monster`       | Rename by instance id or exact name; unique, non-empty                                                                                                       |
 | `change_monster_type`  | Change monsters (id or exact name, all-or-nothing) to another type: new name, HP, AC, size; keeps damage, initiative roll, group, place                      |
-| `set_initiative`       | Set an exact initiative by instance id or exact name; reports before and after                                                                               |
+| `set_initiative`       | Set an exact initiative on several `targets` (ids or exact names), or clear it with `null` (leaves the Initiative Tracker); reports before and after         |
 | `roll_initiative`      | Roll initiative for several monsters by id or exact name (one roll per group, or each); reports roll, modifier, before and after                             |
 | `split_initiative`     | Give several monsters their own initiative group each, by id or exact name; keeps each value, or rolls each with `roll`                                      |
 | `merge_initiative`     | Put several monsters in one initiative group by id or exact name; each takes the first named monster's initiative, no roll                                   |
