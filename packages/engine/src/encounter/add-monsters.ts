@@ -41,8 +41,12 @@ export interface AddMonstersGroup {
 export interface AddMonstersOptions {
   /** Max instances per group; positive integer. Defaults to `MAX_GROUP_COUNT`. */
   maxGroupCount?: number;
-  /** `group` (default): one initiative roll per group; `each`: one per instance. A group with `join` rolls none. */
-  initiative?: InitiativeMode;
+  /**
+   * `group` (default): one initiative roll per group; `each`: one per instance;
+   * `none`: no roll, and a new group's monsters have no initiative. A group
+   * with `join` rolls none and takes its member's initiative in every mode.
+   */
+  initiative?: InitiativeMode | "none";
 }
 
 export type NamingStrategy = (ctx: {
@@ -67,7 +71,7 @@ export interface AddedInstance {
   ac: number;
   maxHp: number;
   hpMode: HpMode;
-  /** Null only for a monster that joined a member with no initiative. */
+  /** Null for a monster added with initiative `none`, or one that joined a member with no initiative. */
   initiative: number | null;
   groupId: string;
 }
@@ -109,8 +113,9 @@ export function createNumberedNaming(): NamingStrategy {
 }
 
 /**
- * Adds groups of monsters to the repository's encounter: rolls (or averages) HP and
- * initiative, assigns numbered names, and persists everything in one
+ * Adds groups of monsters to the repository's encounter: rolls (or averages) HP,
+ * rolls initiative unless the mode is `none` (then a new group's monsters
+ * have none), assigns numbered names, and persists everything in one
  * transaction. A group with `join` takes its member's initiative group and
  * current initiative instead, and rolls no initiative. All input, and every
  * `join`, is checked before any roll or store write.
@@ -168,7 +173,11 @@ export function addMonsters(
       }
 
       const groupItems = items.slice(groupStart);
-      if (join === undefined) {
+      if (join !== undefined) {
+        for (const item of groupItems) item.initiative = join.initiative;
+      } else if (initiativeMode === "none") {
+        for (const item of groupItems) item.initiative = null;
+      } else {
         const initiative = rollInitiativeValues(
           { monsters, rng, now },
           groupItems,
@@ -179,8 +188,6 @@ export function addMonsters(
           const item = items[groupStart + k];
           if (item) item.initiative = outcome.initiative;
         });
-      } else {
-        for (const item of groupItems) item.initiative = join.initiative;
       }
     }
     return items;
@@ -232,7 +239,7 @@ export interface PreviewInstance {
   averageHp: number;
   hpDice: string;
   initiativeModifier: number;
-  /** The member a group with `join` joins; null for a new group, which would roll. */
+  /** The member a group with `join` joins; null for a new group, which would roll unless the mode is `none`. */
   joins: { name: string; initiative: number | null } | null;
   /** Grid cells per side. */
   footprint: number;

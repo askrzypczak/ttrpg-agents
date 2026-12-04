@@ -572,6 +572,22 @@ function planEditFields(
   };
 }
 
+/** The override note for a key a snapshot found cleared in the store. */
+function clearOverrideNote(
+  projector: Projector,
+  instance: EncounterInstance,
+  typed: Omit<InstanceEdit, "instanceId">,
+): string {
+  const fields = Object.keys(projector.editFields ?? {}) as EditField[];
+  const names = fields.map((field) => EDIT_FIELD_NAMES[field]).join(" and ");
+  const shown = fields
+    .filter((field) => typeof typed[field] === "number")
+    .map((field) => String(typed[field]));
+  const table =
+    shown.length > 0 ? ` (the tracker showed ${shown.join(", ")})` : "";
+  return `After a snapshot, the store has no ${names} for ${instance.displayName}${table}; taken off the Initiative Tracker.`;
+}
+
 /** Whether the store moved one of the fields the projector reads back. */
 function movesEditField(
   projector: Projector,
@@ -624,9 +640,14 @@ function movesEditField(
  * clamped value is not sent again. Without `fields` or `snapshot`, a store
  * change of an edit field is not pushed.
  * An undefined r means no key: it is never written or baselined, and its
- * baseline is dropped (the token's value is left alone). A value the token
- * holds there is read back as an edit (adoption), unless it equals one in
- * flight or settled; an unreadable one is planned as rejected.
+ * baseline is dropped. A value the token holds there is read back as an edit
+ * (adoption), unless it equals one in flight or settled; an unreadable one is
+ * planned as rejected. Except for a key with `readBack` whose
+ * token holds a value and has b: when an `mcp` change moved one of its edit
+ * fields (the agent cleared it) or the reconcile follows a `snapshot`, the
+ * key is deleted from the token instead and no edit is planned, unless a
+ * value read there equals one in flight or settled (a table edit, which
+ * stays). A snapshot's deletion is reported in `overrides`.
  * The token name follows the same rule, with its baseline under
  * NAME_BASELINE_KEY in the synced record.
  * `create-only` keys and visibility are set at creation only.
@@ -847,12 +868,14 @@ export function planSync(
       if (raw === undefined) {
         delete next[key];
         // The instance has no value for this key: a value the table holds is
-        // adopted (the tracker's count for a monster without initiative).
+        // adopted (the tracker's count for a monster without initiative),
+        // unless the store cleared a value written there (see planSync).
         if (readBack !== undefined && o !== undefined) {
           const read = readBack(o, instance);
           const known = context.fields?.get(id);
+          const typedFields = Object.entries(read.edit);
           const edit = Object.fromEntries(
-            Object.entries(read.edit).filter(([name, typed]) => {
+            typedFields.filter(([name, typed]) => {
               const field = name as EditField;
               return ![known?.inflight, known?.settled].some(
                 (record) =>
@@ -862,6 +885,21 @@ export function planSync(
               );
             }),
           );
+          const moved = movesEditField(projector, known);
+          if (
+            hasBaseline &&
+            (moved || context.snapshot === true) &&
+            Object.keys(edit).length === typedFields.length
+          ) {
+            updates.push({ key, value: undefined });
+            // Only a snapshot cannot tell an MCP clear from one it missed.
+            if (!moved)
+              plan.overrides.push({
+                instanceId: id,
+                message: clearOverrideNote(projector, instance, read.edit),
+              });
+            continue;
+          }
           if (Object.keys(edit).length > 0)
             plan.edits.push({ instanceId: id, ...edit });
           if (read.invalid.length > 0)

@@ -1,6 +1,6 @@
 ---
 name: dm-encounter
-description: Run D&D encounter commands at the table through the ttrpg-agents MCP tools. Use when the DM says things like "add 3 goblins", "what would 3 trolls look like", "would 2 trolls fit in the attic", "make it 3 wolves", "goblin 2 takes 7", "heal the shadow", "goblin 2 is at 4 HP", "the shadow has AC 15", "give the wolf average HP", "that should have been a goblin boss", "remove the wolves", "bring the wolf back", "what's the initiative order", "clear it", "bring the encounter back", "undo that", "use the current map", "we're on the Trollskull map", "the taproom is T5 to AB11", "what rooms are there", "remove the attic", "label the rooms", "open the aboleth's statblock", "show me the goblin's page", "in the ambush, goblin 2 takes 5", "what encounters are there", "call this one the goblin ambush", "use the ambush here", "how hard is this", "is this deadly for four level-5 characters", "what if I add two trolls to this", "we're five level-6 characters now", or asks what a monster does or rolls.
+description: Run D&D encounter commands at the table through the ttrpg-agents MCP tools. Use when the DM says things like "add 3 goblins", "what would 3 trolls look like", "would 2 trolls fit in the attic", "make it 3 wolves", "goblin 2 takes 7", "heal the shadow", "goblin 2 is at 4 HP", "the shadow has AC 15", "give the wolf average HP", "that should have been a goblin boss", "remove the wolves", "bring the wolf back", "what's the initiative order", "add the wolves without initiative", "clear the goblins' initiative", "clear it", "bring the encounter back", "undo that", "use the current map", "we're on the Trollskull map", "the taproom is T5 to AB11", "what rooms are there", "remove the attic", "label the rooms", "open the aboleth's statblock", "show me the goblin's page", "in the ambush, goblin 2 takes 5", "what encounters are there", "call this one the goblin ambush", "use the ambush here", "how hard is this", "is this deadly for four level-5 characters", "what if I add two trolls to this", "we're five level-6 characters now", or asks what a monster does or rolls.
 ---
 
 # DM encounter commands
@@ -23,6 +23,7 @@ Each Owlbear scene has its own encounter, and commands act on the open scene's e
 ## Fewest calls
 
 - One `add_monsters` call for the whole sentence: "3 shadows and 2 wolves" is one call with two `groups`.
+- "Add the wolves without initiative" or "don't roll initiative" (prep) is that ONE `add_monsters` call with `initiative: "none"`: HP still rolls, the new monsters have no initiative (a group with `join` still takes its member's), and the reply table shows `-` for initiative. `roll_initiative` rolls them later.
 - One `remove_monsters` call with several `targets`.
 - Do not call `list_encounter` after a mutation. Only call it when the DM asks for the order or state, or to find an exact name (see Damage and healing).
 - Do not ask for confirmation on routine commands (damage, heal, remove, clear); just do them.
@@ -154,9 +155,10 @@ If `get_map_image` fails (no map in use, the map is no longer on the scene, a gr
 
 ## Changing initiative
 
-- "The goblins act on 14" is one `set_initiative` call per goblin, each with `initiative` 14. The tool takes one target, so run the calls in parallel. Target each goblin as under Damage and healing.
-- Use only the number the DM gives. If they name a monster without a number and do not ask to roll, ask for it.
-- Do not call `list_encounter` after the calls. Relay the tool's line verbatim (for example "Goblin Warrior 1: initiative 12 -> 14").
+- "The goblins act on 14" is ONE `set_initiative` call with every goblin in `targets` and `initiative` 14. Target each goblin as under Damage and healing.
+- "Clear the goblins' initiative" or "take the wolves out of initiative" is ONE `set_initiative` call with every matching monster in `targets` and `initiative: null`. Their tokens leave the Initiative Tracker; `roll_initiative` rolls them later.
+- Use only the number the DM gives. If they name a monster without a number and do not ask to roll or clear, ask for it.
+- Do not call `list_encounter` after the call. Relay the tool's lines verbatim (for example "Goblin Warrior 1: initiative 12 -> 14" or "Goblin Warrior 1: initiative 12 -> unset").
 - "Re-roll the goblins' initiative" and "roll initiative for the wolves" are ONE `roll_initiative` call with every matching monster in `targets`, targeted as under Damage and healing. Omit `mode`, so monsters of one group share one roll; pass `mode: "each"` only when the DM asks for separate rolls ("roll each goblin separately"). Every named monster is rolled, even one that already has initiative.
 - Do not call `list_encounter` after the call. Relay the tool's lines verbatim (for example "Goblin Warrior 1: initiative 12 -> 9 (d20 7, modifier +2)").
 - "The wolves each act on their own now" or "Goblin Warrior 3 acts alone" is ONE `split_initiative` call with every monster the DM names in `targets`, targeted as under Damage and healing. Each keeps its initiative; pass `roll: true` only when the DM asks for new rolls ("split the wolves and roll for each").

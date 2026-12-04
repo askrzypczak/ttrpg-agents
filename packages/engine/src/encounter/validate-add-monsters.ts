@@ -32,10 +32,14 @@ export function validateAddMonsters(
       `maxGroupCount must be a positive integer, got ${String(maxGroupCount)}`,
     );
   }
-  if (initiative !== "group" && initiative !== "each") {
+  if (
+    initiative !== "group" &&
+    initiative !== "each" &&
+    initiative !== "none"
+  ) {
     throw new AddMonstersError(
       "invalid_initiative",
-      `initiative must be "group" or "each", got ${String(initiative)}`,
+      `initiative must be "group", "each" or "none", got ${String(initiative)}`,
     );
   }
   if (groups.length === 0) {

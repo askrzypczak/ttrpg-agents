@@ -179,6 +179,33 @@ describe("createEncounterSync initiative write-back", () => {
     expect(tracker()).toEqual({ count: "14", active: true });
   });
 
+  it("an mcp initiative clear removes the token from the Initiative Tracker and sends no initiative edit after the settle delay", async () => {
+    const { sync, feed, scene, edits, trackerWrites, elapse, tracker } =
+      await setup();
+    expect(tracker()).toEqual(expect.objectContaining({ count: "10" }));
+
+    await sync.handleMessage(
+      feed.event(
+        { type: "instance-changed", id: "i1", changes: { initiative: null } },
+        { seq: 1 },
+      ),
+    );
+    await elapse();
+
+    expect(tracker()).toBeUndefined();
+    expect(trackerWrites()).toEqual([
+      { id: token(scene).id, key: INITIATIVE_METADATA_KEY, value: undefined },
+    ]);
+    expect(edits()).toEqual([]);
+
+    // A later unrelated change neither adopts a count back nor writes again.
+    scene.addItems([foreign]);
+    await elapse();
+    expect(edits()).toEqual([]);
+    expect(trackerWrites()).toHaveLength(1);
+    expect(tracker()).toBeUndefined();
+  });
+
   it("the table event acknowledging a clear settles it", async () => {
     const { sync, feed, edits, trackerWrites, elapse, setTracker, tracker } =
       await setup();

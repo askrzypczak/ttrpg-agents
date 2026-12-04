@@ -244,7 +244,11 @@ describe("tool write origin", () => {
         { target: "Shadow 1", name: "Boss" },
         "renameInstance",
       ],
-      ["set_initiative", { target: "Boss", initiative: 15 }, "setInitiative"],
+      [
+        "set_initiative",
+        { targets: ["Boss"], initiative: 15 },
+        "setInitiative",
+      ],
       [
         "set_stats_visibility",
         { targets: ["Boss"], visible: true },
@@ -447,7 +451,7 @@ describe("tool write origin", () => {
         "change_monster_type",
         { targets: ["Shadow 4"], monster: "srd-2024_wolf" },
       ],
-      ["set_initiative", { target: "Boss", initiative: 15 }],
+      ["set_initiative", { targets: ["Boss"], initiative: 15 }],
       ["roll_initiative", { targets: ["Boss"] }],
       ["split_initiative", { targets: ["Shadow 2", "Shadow 3"] }],
       ["merge_initiative", { targets: ["Shadow 2", "Shadow 3"] }],

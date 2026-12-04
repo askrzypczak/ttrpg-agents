@@ -211,6 +211,26 @@ describe("addMonsters with join", () => {
     expect(instances[1]?.initiative).toBe(member.initiative);
   });
 
+  it("in none mode a joined group still takes the member's initiative", () => {
+    add([{ monster: WOLF, count: 1 }]);
+    repo.setInitiative(stored("Wolf 1").id, 13, origin);
+    const member = stored("Wolf 1");
+
+    const { instances, rolls } = add(
+      [
+        { monster: WOLF, count: 2, join: "Wolf 1" },
+        { monster: GOBLIN, count: 1 },
+      ],
+      { initiative: "none" },
+    );
+    expect(initiativeRolls(rolls)).toEqual([]);
+    expect(instances.map((i) => [i.name, i.groupId, i.initiative])).toEqual([
+      ["Wolf 2", member.groupId, 13],
+      ["Wolf 3", member.groupId, 13],
+      ["Goblin Warrior 1", "group-2", null],
+    ]);
+  });
+
   it("joined monsters' names continue one above the group's highest number in use, leaving a removed member's number unfilled", () => {
     add([{ monster: WOLF, count: 3 }]);
     repo.removeInstances([stored("Wolf 2").id], origin);

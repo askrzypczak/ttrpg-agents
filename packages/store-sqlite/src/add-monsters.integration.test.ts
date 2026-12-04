@@ -209,6 +209,48 @@ describe("addMonsters", () => {
     );
   });
 
+  it("in none mode no initiative is rolled and each new monster has no initiative, while HP still rolls", () => {
+    const { instances, rolls } = addMonsters(
+      deps(),
+      [
+        { monster: SHADOW, count: 2 },
+        { monster: GOBLIN, count: 1, hp: "average" },
+      ],
+      origin,
+      { initiative: "none" },
+    );
+    expect(instances.map((i) => [i.name, i.initiative])).toEqual([
+      ["Shadow 1", null],
+      ["Shadow 2", null],
+      ["Goblin Warrior 1", null],
+    ]);
+    expect(rolls.map((r) => r.label)).toEqual(["Shadow 1 HP", "Shadow 2 HP"]);
+    expect(instances.slice(0, 2).map((i) => i.maxHp)).toEqual(
+      rolls.map((r) => Math.max(1, r.total)),
+    );
+    expect(instances[0]?.hpMode).toBe("rolled");
+    const [s1, s2, g1] = instances;
+    expect(s1?.groupId).toBeTruthy();
+    expect(s2?.groupId).toBe(s1?.groupId);
+    expect(g1?.groupId).toBeTruthy();
+    expect(g1?.groupId).not.toBe(s1?.groupId);
+    expect(repo.listInstances().map((i) => i.initiative)).toEqual([
+      null,
+      null,
+      null,
+    ]);
+
+    const drawsBefore = calls;
+    const averageOnly = addMonsters(
+      deps(),
+      [{ monster: GOBLIN, count: 2, hp: "average" }],
+      origin,
+      { initiative: "none" },
+    );
+    expect(calls).toBe(drawsBefore);
+    expect(averageOnly.rolls).toEqual([]);
+  });
+
   it("computes initiative as d20 plus the monster modifier", () => {
     const { instances, rolls } = addMonsters(
       deps(),

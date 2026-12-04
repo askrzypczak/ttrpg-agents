@@ -3,6 +3,7 @@ import { makeTestInstance } from "@ttrpg-agents/engine/testing";
 import { INITIATIVE_METADATA_KEY } from "./initiative.js";
 import type { SceneItem } from "./scene-model.js";
 import {
+  SYNCED_METADATA_KEY,
   defaultSyncConfig,
   planSync,
   type EncounterInstance,
@@ -283,6 +284,106 @@ describe("planSync with a count on a token whose instance has no initiative", ()
       { instanceId: "i1", message: expect.any(String) },
     ]);
     expect(trackerUpdates(p)).toEqual([]);
+  });
+});
+
+describe("planSync after a snapshot with the initiative cleared", () => {
+  it("after a snapshot, a token that still holds a tracker count with a baseline while its instance has no initiative is removed from the tracker and listed as an override, whether or not the count matches the baseline", () => {
+    const cases: [string, SceneItem][] = [
+      ["count matches the baseline", createdToken(inst())],
+      [
+        "count differs from the baseline",
+        withTracker(inst(), { count: "14", active: true }),
+      ],
+    ];
+    for (const [label, token] of cases) {
+      const p = plan([inst({ initiative: null })], [token], undefined, true);
+
+      expect(p.edits, label).toEqual([]);
+      expect(p.rejected, label).toEqual([]);
+      expect(trackerUpdates(p), label).toEqual([
+        { id: token.id, key: INITIATIVE_METADATA_KEY, value: undefined },
+      ]);
+      const [after] = applyUpdates([token], p);
+      expect(after!.metadata[INITIATIVE_METADATA_KEY], label).toBeUndefined();
+      const synced = after!.metadata[SYNCED_METADATA_KEY] as Record<
+        string,
+        unknown
+      >;
+      expect(Object.hasOwn(synced, INITIATIVE_METADATA_KEY), label).toBe(false);
+      expect(p.overrides, label).toHaveLength(1);
+      expect(p.overrides[0], label).toMatchObject({ instanceId: "i1" });
+      expect(p.overrides[0]!.message, label).toContain("Shadow 1");
+    }
+
+    // Control: a count on a token with no baseline is still adopted.
+    const adopted = plan(
+      [inst({ initiative: null })],
+      [withTracker(inst({ initiative: null }), { count: "3", active: false })],
+      undefined,
+      true,
+    );
+    expect(adopted.edits).toEqual([{ instanceId: "i1", initiative: 3 }]);
+    expect(trackerUpdates(adopted)).toEqual([]);
+  });
+});
+
+describe("planSync with an mcp initiative clear", () => {
+  const cleared = (): FieldContext => ({ moved: new Set(["initiative"]) });
+
+  it.each([false, true])(
+    "an mcp clear removes the token from the tracker with no override note (snapshot %s)",
+    (snapshot) => {
+      const token = createdToken(inst());
+
+      const p = plan(
+        [inst({ initiative: null })],
+        [token],
+        cleared(),
+        snapshot,
+      );
+
+      expect(p.edits).toEqual([]);
+      expect(p.overrides).toEqual([]);
+      expect(trackerUpdates(p)).toEqual([
+        { id: token.id, key: INITIATIVE_METADATA_KEY, value: undefined },
+      ]);
+    },
+  );
+
+  it.each([false, true])(
+    "an mcp clear leaves a count typed at the table that is in flight or settled (snapshot %s)",
+    (snapshot) => {
+      const token = withTracker(inst(), { count: "14", active: false });
+
+      for (const known of [
+        { inflight: { initiative: 14 } },
+        { settled: { initiative: 14 } },
+      ]) {
+        const p = plan(
+          [inst({ initiative: null })],
+          [token],
+          { ...cleared(), ...known },
+          snapshot,
+        );
+        expect(trackerUpdates(p)).toEqual([]);
+        expect(p.edits).toEqual([]);
+      }
+    },
+  );
+
+  it("after a snapshot, a cleared initiative leaves a count typed at the table that is in flight", () => {
+    const token = withTracker(inst(), { count: "14", active: false });
+
+    const p = plan(
+      [inst({ initiative: null })],
+      [token],
+      { inflight: { initiative: 14 } },
+      true,
+    );
+
+    expect(trackerUpdates(p)).toEqual([]);
+    expect(p.edits).toEqual([]);
   });
 });
 

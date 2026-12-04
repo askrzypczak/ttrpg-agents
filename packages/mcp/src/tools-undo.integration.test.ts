@@ -266,6 +266,22 @@ describe("undo", () => {
     expect(r.structuredContent).toMatchObject({ undone: "add_monsters" });
   });
 
+  it("undo after add_monsters with initiative none removes the added monsters", async () => {
+    seed({ monsterKey: GOBLIN, displayName: "Goblin Warrior 1", maxHp: 7 });
+    await ok("add_monsters", {
+      groups: [{ monster: WOLF, count: 2 }],
+      initiative: "none",
+    });
+    expect(names()).toEqual(["Goblin Warrior 1", "Wolf 1", "Wolf 2"]);
+    expect(byName("Wolf 1").initiative).toBeNull();
+
+    const r = await ok("undo");
+
+    expect(names()).toEqual(["Goblin Warrior 1"]);
+    expect(text(r)).toContain("Wolf 1 removed");
+    expect(text(r)).toContain("Wolf 2 removed");
+  });
+
   it("undo after add_monsters with join removes the joined monsters and leaves the member's group and initiative", async () => {
     seed({
       monsterKey: GOBLIN,
@@ -474,11 +490,32 @@ describe("undo", () => {
 
   it("undo after set_initiative sets the initiative back", async () => {
     seed(wolf("Wolf 1"));
-    await ok("set_initiative", { target: "Wolf 1", initiative: 20 });
+    await ok("set_initiative", { targets: ["Wolf 1"], initiative: 20 });
 
     await ok("undo");
 
     expect(byName("Wolf 1").initiative).toBe(15);
+  });
+
+  it("undo after set_initiative with initiative null sets each cleared initiative back", async () => {
+    seed(
+      wolf("Wolf 1", { initiative: 11 }),
+      wolf("Wolf 2", { initiative: 13 }),
+      wolf("Wolf 3", { initiative: 9 }),
+    );
+    await ok("set_initiative", {
+      targets: ["Wolf 1", "Wolf 2"],
+      initiative: null,
+    });
+    expect(byName("Wolf 1").initiative).toBeNull();
+    expect(byName("Wolf 2").initiative).toBeNull();
+
+    const r = await ok("undo");
+
+    expect(byName("Wolf 1").initiative).toBe(11);
+    expect(byName("Wolf 2").initiative).toBe(13);
+    expect(byName("Wolf 3").initiative).toBe(9);
+    expect(r.structuredContent).toMatchObject({ undone: "set_initiative" });
   });
 
   it("undo after roll_initiative sets each rolled initiative back", async () => {

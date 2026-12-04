@@ -146,7 +146,7 @@ function repoOf(context: ToolContext): EncounterRepository {
 describe("undo replies", () => {
   it("undo of a command that left every value as it was replies that nothing had changed", async () => {
     seed(wolf("Wolf 1"));
-    await ok("set_initiative", { target: "Wolf 1", initiative: 15 });
+    await ok("set_initiative", { targets: ["Wolf 1"], initiative: 15 });
 
     expect(await undoText()).toBe(
       "Undid set_initiative: nothing had changed.\nNothing left to undo.",
@@ -571,7 +571,7 @@ describe("undo structured content and next-undo line", () => {
       { monster: "Wolf 1", field: "armorClass", before: 18, after: 12 },
     ]);
 
-    await ok("set_initiative", { target: "Wolf 1", initiative: 20 });
+    await ok("set_initiative", { targets: ["Wolf 1"], initiative: 20 });
     const initiative = await ok("undo");
     expect(initiative.structuredContent?.["changes"]).toEqual([
       { monster: "Wolf 1", field: "initiative", before: 20, after: 15 },

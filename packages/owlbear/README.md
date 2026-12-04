@@ -115,8 +115,11 @@ starts false) and never read, so the turn marker survives a pushed count.
 Nothing is written for a null initiative. `count` is free text, read as a
 whole number (optional sign and digits, after trimming); anything else is
 unreadable. A deleted key clears the instance's initiative, and a count on a
-token whose instance has none is
-adopted whatever the baseline.
+token whose instance has none is adopted, except when the token has a
+baseline and an `mcp` change cleared the initiative or the reconcile follows
+a snapshot: then the key is deleted (the token leaves the tracker), a
+snapshot's deletion is noted in the panel, and a count equal to a table edit
+in flight or settled stays.
 
 `src/stat-bubbles.ts` projects the Stat Bubbles metadata
 (`com.owlbear-rodeo-bubbles-extension/metadata`: `health`, `max health`,
